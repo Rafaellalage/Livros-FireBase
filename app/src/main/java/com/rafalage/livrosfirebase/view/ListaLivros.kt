@@ -14,25 +14,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-
-
-
+import com.rafalage.livrosfirebase.datasource.Authentication
 import com.rafalage.livrosfirebase.datasource.DataSource
 import com.rafalage.livrosfirebase.ui.theme.Purple400
 import com.rafalage.livrosfirebase.ui.theme.WHITE
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListaLivros(navController: NavController){
-
+fun ListaLivros(navController: NavController) {
     val dataSource = DataSource()
     var listaLivros by remember { mutableStateOf(listOf<Map<String, Any>>()) }
     var mensagem by remember { mutableStateOf("") }
+
+    val auth = Authentication()
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
-    //Carregar lista ao abrir a tela
+
     LaunchedEffect(Unit) {
         dataSource.listarLivro(
             onResult = { livros -> listaLivros = livros },
@@ -44,22 +44,42 @@ fun ListaLivros(navController: NavController){
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet {
-                Text(text = "Menu do app livros", modifier = Modifier.padding(16.dp))
+                Text("Menu do app livros", modifier = Modifier.padding(16.dp))
                 Divider()
                 NavigationDrawerItem(
                     label = { Text("Cadastro dos Livros") },
                     selected = false,
-                    onClick = { navController.navigate("CadastroLivros") }
+                    onClick = { navController.navigate("CadastroLivro") }
                 )
                 NavigationDrawerItem(
                     label = { Text("Lista de livros") },
                     selected = false,
                     onClick = { navController.navigate("ListaLivros") }
                 )
+                Divider()
+                Text("Menu de Opções", modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
+                NavigationDrawerItem(
+                    label = { Text("Usuário") },
+                    selected = false,
+                    onClick = { }
+                )
+                NavigationDrawerItem(
+                    label = { Text(auth.user?.email ?: "Sem e-mail") },
+                    selected = false,
+                    onClick = { }
+                )
+                NavigationDrawerItem(
+                    label = { Text("Logout") },
+                    selected = false,
+                    icon = { Icon(Icons.Default.Close, contentDescription = "Logout") },
+                    onClick = {
+                        auth.logout()
+                        navController.navigate("Login")
+                    }
+                )
             }
         }
     ) {
-
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
@@ -73,77 +93,109 @@ fun ListaLivros(navController: NavController){
                         IconButton(
                             onClick = {
                                 scope.launch {
-                                    if (drawerState.isClosed) drawerState.open() else drawerState.close()
+                                    if (drawerState.isClosed) drawerState.open()
+                                    else drawerState.close()
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Menu, contentDescription = "Ícone do menu", tint = Color.White)
+                            Icon(
+                                Icons.Default.Menu,
+                                contentDescription = "Menu",
+                                tint = Color.White
+                            )
                         }
                     }
                 )
             },
-            bottomBar = { BottomAppBar { } },
             floatingActionButton = {
-                FloatingActionButton(onClick = { navController.navigate("CadastroLivros") }) {
-                    Icon(Icons.Default.Add, contentDescription = "Adicionar")
+                FloatingActionButton(onClick = { navController.navigate("CadastroLivro") }) {
+                    Icon(Icons.Default.Add, contentDescription = "Adicionar Livro")
                 }
             }
         ) { innerPadding ->
-
-            Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(listaLivros) { livro ->
                         val titulo = livro["Titulo"] as? String ?: "Sem título"
                         val autor = livro["Autor"] as? String ?: "Sem autor"
                         val genero = livro["Genero"] as? String ?: "Sem gênero"
+                        val descricao = livro["descricao"] as? String ?: "Sem descrição"
+                        var concluida by remember { mutableStateOf(livro["concluida"] as? Boolean ?: false)
+                        }
 
-                        // Linha principal com título e ícones à direita
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(10.dp) // Reduzi o padding
                         ) {
-                            Text(
-                                text = "📌 $titulo",
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(end = 8.dp)
-                            )
-
-                            Spacer(modifier = Modifier.weight(1f)) // empurra os ícones para a direita
-
-                            IconButton(
-                                onClick = { navController.navigate("DetalhesLivro/$titulo/$autor/$genero") }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween // Alinha os itens para ocuparem o espaço
                             ) {
-                                Icon(Icons.Default.Info,
-                                    contentDescription = "Mostrar detalhes",
-                                    modifier = Modifier.size(24.dp))
+                                Text("📌 $titulo", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)) // Adicionei peso para ocupar o espaço
+                                Checkbox(
+                                    checked = concluida,
+                                    onCheckedChange = { it ->
+                                        concluida = it
+                                        scope.launch(Dispatchers.IO){
+                                            if (concluida){
+                                                dataSource.marcarConcluida(livro["livro"].toString(), concluida )
+                                            }else{
+                                                dataSource.marcarConcluida(livro["livro"].toString(), concluida )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                )
+                                Spacer(modifier = Modifier.width(8.dp)) // Adicionei um espaço entre os ícones
+                                Icon(Icons.Default.Delete, contentDescription = "Icone de deletar",
+                                    tint = Color.Red,
+                                    modifier = Modifier.size(24.dp).clickable {
+                                        dataSource.deletarLivro(titulo)
+                                        navController.navigate("ListaLivros")
+                                    })
+                            }
+                            // Removi a Row extra com a descrição e a HorizontalDivider para diminuir o espaço
+                            // O HorizontalDivider foi movido para o final do item para separar os livros
+                            Spacer(modifier = Modifier.height(4.dp)) // Reduzi o espaço
+                            Column(modifier = Modifier.padding(start = 8.dp)) {
+                                Text("Autor: $autor")
+                                Text("Gênero: $genero")
                             }
 
-                            IconButton(
-                                onClick = {
-                                    dataSource.deletarLivro(titulo)
-                                    navController.navigate("ListaLivros")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        navController.navigate("DetalheLivros/$titulo/$autor/$genero")
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Default.Info,
+                                        contentDescription = "Ver detalhes"
+                                    )
                                 }
-                            ) {
-                                Icon(Icons.Default.Delete,
-                                    contentDescription = "Apagar livro",
-                                    modifier = Modifier.size(24.dp))
                             }
+                            Divider()
                         }
-
-                        // Detalhes Autor e Gênero
-                        Column(modifier = Modifier.padding(start = 35.dp, bottom = 10.dp)) {
-                            Text("Autor: $autor")
-                            Text("Gênero: $genero")
+                    }
+                    item {
+                        if (mensagem.isNotBlank()) {
+                            Text(
+                                text = mensagem,
+                                modifier = Modifier.padding(16.dp),
+                                color = Color.Red
+                            )
                         }
-
-
                     }
                 }
-
-                Text(text = mensagem, modifier = Modifier.padding(8.dp))
             }
         }
     }

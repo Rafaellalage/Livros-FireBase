@@ -4,23 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.livrosfirebase.view.DetalheLivros
+
 import com.example.livrosfirebase.view.ListaLivros
 import com.rafalage.livrosfirebase.ui.theme.LivrosFirebaseTheme
 import com.rafalage.livrosfirebase.view.CadastroLivro
-
-
-
+import com.rafalage.livrosfirebase.view.AlteraLivros
+import com.rafalage.livrosfirebase.view.Cadastro
+import com.rafalage.livrosfirebase.view.Login
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,14 +25,30 @@ class MainActivity : ComponentActivity() {
             LivrosFirebaseTheme {
                 val navController = rememberNavController()
 
-                NavHost(navController, startDestination = "CadastroLivro") {
+
+                NavHost(navController = navController, startDestination = "Login") {
+
+                    composable(route = "Login") {
+                        Login(navController)
+                    }
+
                     composable(route = "CadastroLivro") {
                         CadastroLivro(navController)
                     }
-                    composable(route = "ListaLivro") { //Uma página do app
+                    composable(route = "Cadastro") {
+                        Cadastro(navController)
+                    }
+
+                    composable(route = "ListaLivros") {
                         ListaLivros(navController)
                     }
-                    composable( route = "DetalheLivros/{titulo}/{genero}/{autor}"
+
+                    composable(route = "AlteraLivros") {
+                        AlteraLivros(navController)
+                    }
+
+                    composable(
+                        route = "DetalheLivros/{titulo}/{genero}/{autor}"
                     ) { backStackEntry ->
                         val titulo = backStackEntry.arguments?.getString("titulo") ?: "Sem título"
                         val genero = backStackEntry.arguments?.getString("genero") ?: "Sem gênero"
@@ -50,4 +61,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-

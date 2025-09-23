@@ -16,14 +16,14 @@ fun DetalheLivros(navController: NavController, titulo: String, autor: String, g
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF0F0F0)), // fundo cinza claro
-        contentAlignment = Alignment.Center // centraliza todo o conteúdo
+            .background(Color(0xFFF0F0F0)),
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .background(Color.White, shape = RoundedCornerShape(16.dp))
                 .padding(24.dp)
-                .fillMaxWidth(0.85f), // ocupa 85% da largura da tela
+                .fillMaxWidth(0.85f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(

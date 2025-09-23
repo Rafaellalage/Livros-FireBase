@@ -65,4 +65,6 @@ dependencies {
 
     val nav_version = "2.9.3"
     implementation("androidx.navigation:navigation-compose:$nav_version")
+
+    implementation("com.google.firebase:firebase-auth")
 }

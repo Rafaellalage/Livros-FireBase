@@ -3,33 +3,31 @@ package com.rafalage.livrosfirebase.datasource
 import com.google.firebase.firestore.FirebaseFirestore
 
 class DataSource {
-
     private val db = FirebaseFirestore.getInstance()
 
     fun salvarLivro(titulo: String,
-                     genero: String,
-                     autor: String,
-                     onSucess : () -> Unit,
-                     onFailure : (Any) -> Unit ){
+                    genero: String,
+                    autor: String,
+                    onSucess : () -> Unit,
+                    onFailure : (Any) -> Unit ){
 
         val listaMap = hashMapOf(
-            "titulo" to titulo,
-            "genero" to genero,
-            "autor" to autor
+            "Titulo" to titulo,
+            "Genero" to genero,
+            "Autor" to autor
         )
         db.collection( "Livro") // Chama o db p salvar as tarefas
             .document(titulo)
             .set(listaMap)
-            .addOnFailureListener{
+            .addOnSuccessListener{
                 onSucess()
             }
             .addOnFailureListener{
                     erro -> onFailure(erro)
             }
     }
-
     fun listarLivro (onResult: (List<Map<String, Any>>) -> Unit, onFailure: (Exception) -> Unit) {
-        db.collection("Livro") // CHAMA O DB P LISTAR AS Livros
+        db.collection("Livro")
             .get()
             .addOnSuccessListener { result ->
                 val lista = result.mapNotNull { it.data }
@@ -39,8 +37,12 @@ class DataSource {
                 onFailure(e)
             }
     }
-    fun deletarLivro(livro: String){ // Chama O DB P DELETAR OS LIVROS
-        db.collection("Livro").document(livro).delete()
-
+    fun deletarLivro(titulo: String){
+        db.collection("Livro").document(titulo).delete().addOnCompleteListener{
+        }.addOnFailureListener{
+        }
+    }
+    fun marcarConcluida(tarefa: String, concluida: Boolean){
+        db.collection("tarefas").document(tarefa).update("concluida", concluida)
     }
 }
